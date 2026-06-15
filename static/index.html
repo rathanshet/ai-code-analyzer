@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeForge AI • Advanced Code Intelligence</title>
+  <meta name="description" content="Analyze your code with AI — detect authorship, bugs, security flaws, and get refactored suggestions instantly."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"/>
+  <style>
+    /* ─── Reset & Tokens ──────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:    #070b14;
+      --bg-surface: #0d1424;
+      --bg-card:    #111827;
+      --bg-raised:  #1a2235;
+      --border:     rgba(255,255,255,0.07);
+      --border-hi:  rgba(255,255,255,0.14);
+      --text-1:     #f1f5f9;
+      --text-2:     #94a3b8;
+      --text-3:     #475569;
+      --green:      #10b981;
+      --green-dim:  rgba(16,185,129,0.12);
+      --purple:     #8b5cf6;
+      --purple-dim: rgba(139,92,246,0.12);
+      --red:        #f43f5e;
+      --red-dim:    rgba(244,63,94,0.12);
+      --yellow:     #f59e0b;
+      --yellow-dim: rgba(245,158,11,0.12);
+      --blue:       #3b82f6;
+      --blue-dim:   rgba(59,130,246,0.12);
+      --radius:     16px;
+      --radius-sm:  10px;
+      --radius-lg:  24px;
+    }
+
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-base);
+      color: var(--text-1);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Scrollbar ───────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-raised); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+    /* ─── Animated background gradient ───────────────────────────── */
+    .bg-glow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background: radial-gradient(ellipse 60% 40% at 20% 10%, rgba(16,185,129,0.06) 0%, transparent 60%),
+                  radial-gradient(ellipse 60% 40% at 80% 80%, rgba(139,92,246,0.06) 0%, transparent 60%);
+    }
+
+    /* ─── Header ──────────────────────────────────────────────────── */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(7,11,20,0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--green), #059669);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 0 20px rgba(16,185,129,0.4);
+    }
+    .header-badge {
+      font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em;
+      padding: 4px 10px;
+      background: var(--green-dim);
+      color: var(--green);
+      border: 1px solid rgba(16,185,129,0.25);
+      border-radius: 999px;
+    }
+
+    /* ─── Main layout ─────────────────────────────────────────────── */
+    main {
+      position: relative; z-index: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      grid-template-rows: 1fr;
+      height: calc(100vh - 64px);
+      overflow: hidden;
+    }
+
+    /* ─── Sidebar ─────────────────────────────────────────────────── */
+    #sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow-y: auto;
+      padding: 1.5rem;
+      gap: 1.5rem;
+    }
+
+    .sidebar-section { display: flex; flex-direction: column; gap: 0.75rem; }
+    .sidebar-label {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text-3);
+    }
+
+    /* Select */
+    select {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-sm);
+      color: var(--text-1);
+      padding: 0.6rem 1rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.875rem;
+      width: 100%;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      transition: border-color 0.2s;
+    }
+    select:focus { border-color: var(--green); }
+
+    /* Example buttons */
+    .example-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-2);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.825rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s;
+    }
+    .example-btn:hover {
+      background: var(--bg-raised);
+      border-color: var(--border-hi);
+      color: var(--text-1);
+    }
+    .example-btn .icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; }
+    .icon-red   { background: var(--red-dim); color: var(--red); }
+    .icon-purple{ background: var(--purple-dim); color: var(--purple); }
+    .icon-green { background: var(--green-dim); color: var(--green); }
+
+    /* Sidebar stats */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .stat-value { font-size: 1.25rem; font-weight: 700; color: var(--green); }
+    .stat-label { font-size: 0.65rem; color: var(--text-3); margin-top: 2px; }
+
+    .btn-clear {
+      margin-top: auto;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 0.75rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      color: var(--text-2);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-clear:hover { background: var(--bg-raised); color: var(--text-1); }
+
+    /* ─── Editor area ─────────────────────────────────────────────── */
+    #editorArea {
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Editor toolbar */
+    .editor-toolbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 1rem;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 0.75rem; }
+    .lang-pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      font-size: 0.75rem; font-weight: 600;
+      color: var(--green);
+    }
+    .char-count { font-size: 0.75rem; color: var(--text-3); }
+
+    /* Drop zone */
+    #dropZone {
+      margin: 1rem 1.5rem 0;
+      border: 2px dashed var(--border-hi);
+      border-radius: var(--radius);
+      padding: 1rem 1.5rem;
+      display: flex; align-items: center; gap: 0.75rem;
+      cursor: pointer;
+      transition: all 0.25s;
+      background: transparent;
+    }
+    #dropZone:hover, #dropZone.dragover {
+      border-color: var(--green);
+      background: var(--green-dim);
+    }
+    #dropZone input { display: none; }
+    #dropZone .dz-icon { color: var(--green); font-size: 1.1rem; }
+    #dropZone p { font-size: 0.8rem; color: var(--text-2); }
+    #dropZone span { font-size: 0.75rem; color: var(--text-3); }
+
+    /* Code textarea */
+    #codeInput {
+      flex: 1;
+      margin: 0.75rem 1.5rem 0;
+      padding: 1.25rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-1);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.875rem;
+      line-height: 1.7;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #codeInput:focus { border-color: var(--green); }
+    #codeInput::placeholder { color: var(--text-3); }
+
+    /* Analyze button */
+    .btn-analyze {
+      margin: 0.75rem 1.5rem 1.25rem;
+      padding: 0.875rem 2rem;
+      background: linear-gradient(135deg, var(--green), #059669);
+      border: none;
+      border-radius: var(--radius);
+      color: white;
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      box-shadow: 0 4px 20px rgba(16,185,129,0.3);
+    }
+    .btn-analyze:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(16,185,129,0.4); }
+    .btn-analyze:active { transform: translateY(0); }
+    .btn-analyze:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* ─── Results panel ───────────────────────────────────────────── */
+    #resultsPanel {
+      position: absolute; right: 0; top: 0; bottom: 0;
+      width: 45%;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+    }
+    #resultsPanel.visible {
+      display: flex;
+      transform: translateX(0);
+    }
+    .results-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-surface);
+      flex-shrink: 0;
+    }
+    .results-title { font-size: 1.1rem; font-weight: 700; }
+    .btn-close {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-close:hover { background: var(--bg-raised); color: var(--text-1); }
+
+    .results-body {
+      flex: 1; overflow-y: auto;
+      padding: 1.5rem;
+      display: flex; flex-direction: column; gap: 1.5rem;
+    }
+
+    /* ─── Result sections ─────────────────────────────────────────── */
+    .section-label {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-3);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Authorship card */
+    .authorship-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+    .authorship-meters { display: flex; flex-direction: column; gap: 0.875rem; }
+    .meter-row { display: flex; flex-direction: column; gap: 0.4rem; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 0.825rem; }
+    .meter-track { height: 8px; background: var(--bg-base); border-radius: 999px; overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 1s cubic-bezier(0.16,1,0.3,1); }
+    .fill-green  { background: linear-gradient(90deg, var(--green), #34d399); }
+    .fill-purple { background: linear-gradient(90deg, var(--purple), #a78bfa); }
+    .reasoning-text {
+      font-size: 0.8rem; color: var(--text-2); line-height: 1.6;
+      margin-top: 1rem; padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .signals-list {
+      display: flex; flex-wrap: wrap; gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+    .signal-pill {
+      font-size: 0.65rem; padding: 3px 8px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-2);
+    }
+
+    /* Big verdict */
+    .verdict-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .verdict-human { background: var(--green-dim); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+    .verdict-ai    { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(139,92,246,0.3); }
+
+    /* Bug card */
+    .bug-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(244,63,94,0.15);
+      border-left: 3px solid var(--red);
+      border-radius: var(--radius-sm);
+      padding: 0.875rem 1rem;
+      display: flex; gap: 0.875rem;
+      align-items: flex-start;
+    }
+    .bug-line {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem; font-weight: 600;
+      color: var(--red);
+      background: var(--red-dim);
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .bug-msg { font-size: 0.825rem; color: var(--text-1); line-height: 1.5; }
+    .severity-badge {
+      font-size: 0.65rem; font-weight: 700; padding: 2px 7px;
+      border-radius: 4px; display: inline-block; margin-bottom: 4px;
+    }
+    .sev-high   { background: var(--red-dim);    color: var(--red); }
+    .sev-medium { background: var(--yellow-dim);  color: var(--yellow); }
+    .sev-low    { background: var(--blue-dim);    color: var(--blue); }
+
+    /* Suggestion card */
+    .suggestion-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.875rem 1rem;
+    }
+    .suggestion-cat {
+      font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px; border-radius: 4px;
+      display: inline-block; margin-bottom: 0.5rem;
+    }
+    .cat-performance { background: var(--yellow-dim); color: var(--yellow); }
+    .cat-readability { background: var(--blue-dim);   color: var(--blue); }
+    .cat-bestpractice{ background: var(--green-dim);  color: var(--green); }
+    .cat-security    { background: var(--red-dim);    color: var(--red); }
+    .cat-other       { background: var(--purple-dim); color: var(--purple); }
+    .suggestion-text { font-size: 0.825rem; color: var(--text-2); line-height: 1.6; }
+
+    /* Improved code */
+    .code-block-wrap {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .code-block-header {
+      padding: 0.6rem 1rem;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .code-block-lang { font-size: 0.7rem; color: var(--text-3); font-family: 'JetBrains Mono', monospace; }
+    .btn-copy {
+      font-size: 0.72rem; color: var(--text-2);
+      background: none; border: none; cursor: pointer;
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      transition: color 0.2s;
+    }
+    .btn-copy:hover { color: var(--green); }
+    .code-block-body {
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.7;
+      color: #86efac;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    /* Summary chip */
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      font-size: 0.875rem;
+      color: var(--text-1);
+      line-height: 1.6;
+    }
+
+    /* ─── Empty state ─────────────────────────────────────────────── */
+    .empty-hint {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 0.75rem; height: 100%;
+      color: var(--text-3);
+      font-size: 0.875rem; text-align: center;
+      padding: 2rem;
+    }
+    .empty-hint i { font-size: 3rem; color: var(--text-3); }
+
+    /* ─── Loader ──────────────────────────────────────────────────── */
+    .loader-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 1rem; height: 100%;
+    }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 3px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 0.875rem; color: var(--text-2); }
+
+    /* ─── Animations ──────────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.5s ease forwards; }
+    .delay-1 { animation-delay: 0.05s; opacity: 0; }
+    .delay-2 { animation-delay: 0.1s;  opacity: 0; }
+    .delay-3 { animation-delay: 0.15s; opacity: 0; }
+    .delay-4 { animation-delay: 0.2s;  opacity: 0; }
+    .delay-5 { animation-delay: 0.25s; opacity: 0; }
+
+    /* ─── Toast ───────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+      background: var(--bg-raised);
+      border: 1px solid var(--border-hi);
+      border-radius: var(--radius-sm);
+      padding: 0.75rem 1.25rem;
+      font-size: 0.85rem;
+      display: flex; align-items: center; gap: 8px;
+      opacity: 0; transform: translateY(10px);
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ─── Responsive ──────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      #sidebar { display: none; }
+      #resultsPanel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⟡</div>
+      <span>CodeForge <span style="color:var(--green)">AI</span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="header-badge">LLM Powered</span>
+      <span class="header-badge" style="background:var(--purple-dim);color:var(--purple);border-color:rgba(139,92,246,0.25)">Dataset: 10K Samples</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Sidebar -->
+    <aside id="sidebar">
+      <div class="sidebar-section">
+        <span class="sidebar-label">Language</span>
+        <select id="language">
+          <option value="python">🐍 Python</option>
+          <option value="javascript">⚡ JavaScript</option>
+          <option value="typescript">🔷 TypeScript</option>
+          <option value="java">☕ Java</option>
+          <option value="go">🐹 Go</option>
+          <option value="cpp">⚙️ C++</option>
+          <option value="rust">🦀 Rust</option>
+        </select>
+      </div>
+
+      <div class="sidebar-section">
+        <span class="sidebar-label">Quick Examples</span>
+        <button class="example-btn" onclick="loadExample(1)">
+          <span class="icon icon-red"><i class="fas fa-bug"></i></span>
+          Buggy Python
+        </button>
+        <button class="example-btn" onclick="loadExample(2)">
+          <span class="icon icon-purple"><i class="fas fa-robot"></i></span>
+          AI-Generated Code
+        </button>
+        <button class="example-btn" onclick="loadExample(3)">
+          <span class="icon icon-green"><i class="fas fa-user"></i></span>
+          Human Written
+        </button>
+        <button class="example-btn" onclick="loadExample(4)">
+          <span class="icon icon-red"><i class="fas fa-shield-halved"></i></span>
+          Security Issues
+        </button>
+      </div>
+
+      <div class="sidebar-section">
+        <span class="sidebar-label">Dataset Stats</span>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-value">10K</div>
+            <div class="stat-label">Code Samples</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--purple)">7</div>
+            <div class="stat-label">Languages</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--blue)">LLM</div>
+            <div class="stat-label">Analysis Engine</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" style="color:var(--yellow)">Ruff</div>
+            <div class="stat-label">Python Linter</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-clear" onclick="clearAll()">
+        <i class="fas fa-trash-can"></i> Clear Editor
+      </button>
+    </aside>
+
+    <!-- Editor + Results -->
+    <div id="editorArea">
+      <div class="editor-toolbar">
+        <div class="toolbar-left">
+          <span class="lang-pill" id="langPill">Python</span>
+          <span class="char-count" id="charCount">0 chars</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <label for="fileInput" style="cursor:pointer">
+            <div class="btn-clear" style="margin:0;padding:6px 12px;font-size:0.78rem">
+              <i class="fas fa-upload"></i> Upload File
+            </div>
+          </label>
+          <input type="file" id="fileInput" accept=".py,.js,.ts,.java,.go,.cpp,.c,.rs" style="display:none" onchange="handleFileUpload(event)"/>
+        </div>
+      </div>
+
+      <!-- Drop Zone -->
+      <div id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <i class="fas fa-cloud-arrow-up dz-icon"></i>
+        <div>
+          <p>Drop a code file here or click to browse</p>
+          <span>.py · .js · .ts · .java · .go · .cpp · .rs</span>
+        </div>
+      </div>
+
+      <textarea id="codeInput" placeholder="# Paste your code here and click Analyze...
+# The AI will detect authorship, find bugs, and suggest improvements.
+
+def example():
+    pass"></textarea>
+
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeCode()">
+        <i class="fas fa-wand-magic-sparkles"></i> Analyze with AI
+      </button>
+    </div>
+
+    <!-- Results Panel -->
+    <div id="resultsPanel">
+      <div class="results-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="results-title">Analysis Results</span>
+          <span id="summaryBadge" style="font-size:0.7rem;color:var(--text-3);"></span>
+        </div>
+        <button class="btn-close" onclick="closeResults()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+      <div class="results-body" id="resultsBody">
+        <div class="empty-hint">
+          <i class="fas fa-magnifying-glass-chart"></i>
+          <p>Paste code and click <strong style="color:var(--green)">Analyze</strong> to see results</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script>
+    const API_BASE = '';  // Same origin
+
+    // ─── Sample codes ────────────────────────────────────────────────────────
+    const EXAMPLES = {
+      1: {
+        lang: 'python',
+        code: `def process_data(data):
+    result = []
+    for i in range(len(data)):
+        if data[i] > 100:
+            result.append(data[i] * 2)
+        else
+            result.append(data[i])
+    
+    x = 10 / 0  # division by zero
+    return result
+
+def main():
+    d = process_data([50, 110, 90, 200])
+    print(d)
+main()`
+      },
+      2: {
+        lang: 'python',
+        code: `def calculate_fibonacci(n: int) -> int:
+    """
+    Calculate the nth Fibonacci number using recursive approach.
+    
+    Args:
+        n: The position in the Fibonacci sequence
+        
+    Returns:
+        The nth Fibonacci number
+    """
+    # Base case: first two numbers are 0 and 1
+    if n <= 1:
+        return n
+    # Recursive case: sum of previous two numbers
+    return calculate_fibonacci(n - 1) + calculate_fibonacci(n - 2)
+
+def main():
+    # Test the function with various inputs
+    result = [calculate_fibonacci(i) for i in range(10)]
+    print("Fibonacci sequence:", result)
+
+if __name__ == "__main__":
+    main()`
+      },
+      3: {
+        lang: 'python',
+        code: `from typing import List
+
+# quick filter for active users — written hastily, works fine
+def get_active(users: List[dict]) -> List[dict]:
+    return [u for u in users if u.get("active")]
+
+if __name__ == "__main__":
+    sample = [{"name": "Alice", "active": True}, {"name": "Bob", "active": False}]
+    print(get_active(sample))`
+      },
+      4: {
+        lang: 'python',
+        code: `import sqlite3
+
+def get_user(username):
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    # SQL Injection vulnerability!
+    query = "SELECT * FROM users WHERE username = '" + username + "'"
+    cursor.execute(query)
+    result = cursor.fetchone()
+    conn.close()
+    return result
+
+import hashlib
+def store_password(password):
+    # Storing MD5 hash - insecure!
+    return hashlib.md5(password.encode()).hexdigest()`
+      }
+    };
+
+    // ─── Language label map ──────────────────────────────────────────────────
+    const LANG_LABELS = {
+      python: 'Python', javascript: 'JavaScript', typescript: 'TypeScript',
+      java: 'Java', go: 'Go', cpp: 'C++', rust: 'Rust'
+    };
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────
+    function toast(msg, icon = 'fa-circle-check', color = 'var(--green)') {
+      const el = document.getElementById('toast');
+      el.innerHTML = `<i class="fas ${icon}" style="color:${color}"></i> ${msg}`;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3000);
+    }
+
+    function updateLangPill() {
+      const lang = document.getElementById('language').value;
+      document.getElementById('langPill').textContent = LANG_LABELS[lang] || lang;
+    }
+
+    function updateCharCount() {
+      const code = document.getElementById('codeInput').value;
+      document.getElementById('charCount').textContent = `${code.length.toLocaleString()} chars`;
+    }
+
+    document.getElementById('language').addEventListener('change', updateLangPill);
+    document.getElementById('codeInput').addEventListener('input', updateCharCount);
+
+    function loadExample(n) {
+      const ex = EXAMPLES[n];
+      if (!ex) return;
+      document.getElementById('codeInput').value = ex.code;
+      document.getElementById('language').value = ex.lang;
+      updateLangPill();
+      updateCharCount();
+      toast('Example loaded');
+    }
+
+    function clearAll() {
+      document.getElementById('codeInput').value = '';
+      updateCharCount();
+      closeResults();
+      toast('Editor cleared', 'fa-trash-can', 'var(--text-2)');
+    }
+
+    // ─── Drag and drop ───────────────────────────────────────────────────────
+    const dropZone = document.getElementById('dropZone');
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault(); dropZone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) processFile(file);
+    });
+
+    async function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (file) processFile(file);
+    }
+
+    async function processFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const langMap = { py:'python', js:'javascript', ts:'typescript', java:'java', go:'go', cpp:'cpp', c:'c', rs:'rust' };
+      const lang = langMap[ext] || 'python';
+      document.getElementById('language').value = lang;
+      updateLangPill();
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('codeInput').value = e.target.result;
+        updateCharCount();
+        toast(`File loaded: ${file.name}`, 'fa-file-code');
+      };
+      reader.readAsText(file);
+    }
+
+    // ─── Analyze ─────────────────────────────────────────────────────────────
+    async function analyzeCode() {
+      const code = document.getElementById('codeInput').value.trim();
+      const language = document.getElementById('language').value;
+
+      if (!code) { toast('Please enter some code first', 'fa-triangle-exclamation', 'var(--yellow)'); return; }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Analyzing with AI...`;
+      btn.disabled = true;
+
+      showLoader();
+      openResults();
+
+      try {
+        const res = await fetch(`${API_BASE}/analyze`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, language })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || `Server error ${res.status}`);
+        }
+
+        const data = await res.json();
+        renderResults(data.analysis, language);
+        toast('Analysis complete!');
+      } catch (err) {
+        showError(err.message);
+        toast(err.message, 'fa-triangle-exclamation', 'var(--red)');
+      } finally {
+        btn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Analyze Again`;
+        btn.disabled = false;
+      }
+    }
+
+    function openResults() {
+      const panel = document.getElementById('resultsPanel');
+      panel.style.display = 'flex';
+      requestAnimationFrame(() => panel.classList.add('visible'));
+    }
+
+    function closeResults() {
+      const panel = document.getElementById('resultsPanel');
+      panel.classList.remove('visible');
+      setTimeout(() => { panel.style.display = 'none'; }, 400);
+    }
+
+    function showLoader() {
+      document.getElementById('resultsBody').innerHTML = `
+        <div class="loader-wrap">
+          <div class="spinner"></div>
+          <p class="loader-text">Running AI analysis…</p>
+        </div>`;
+    }
+
+    function showError(msg) {
+      document.getElementById('resultsBody').innerHTML = `
+        <div class="empty-hint">
+          <i class="fas fa-circle-exclamation" style="color:var(--red);font-size:2.5rem"></i>
+          <p style="color:var(--red)">Analysis Failed</p>
+          <p style="font-size:0.8rem;color:var(--text-3)">${escHtml(msg)}</p>
+          <p style="font-size:0.75rem;color:var(--text-3);margin-top:0.5rem">
+            Make sure the backend is running:<br/>
+            <code style="color:var(--green);font-family:monospace">python -m uvicorn main:app --reload</code>
+          </p>
+        </div>`;
+    }
+
+    // ─── Render ──────────────────────────────────────────────────────────────
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function sevClass(sev) {
+      if (!sev) return 'sev-low';
+      const s = sev.toLowerCase();
+      if (s === 'high' || s === 'critical') return 'sev-high';
+      if (s === 'medium') return 'sev-medium';
+      return 'sev-low';
+    }
+
+    function catClass(cat) {
+      if (!cat) return 'cat-other';
+      const c = cat.toLowerCase().replace(/\s/g,'');
+      if (c.includes('performance')) return 'cat-performance';
+      if (c.includes('read')) return 'cat-readability';
+      if (c.includes('best') || c.includes('practice')) return 'cat-bestpractice';
+      if (c.includes('security')) return 'cat-security';
+      return 'cat-other';
+    }
+
+    function renderResults(analysis, language) {
+      if (!analysis) { showError('No analysis data returned.'); return; }
+
+      const auth = analysis.authorship || {};
+      const bugs = analysis.bugs || [];
+      const sugg = analysis.suggestions || [];
+      const improved = (analysis.improved_code || '').replace(/^```[\w]*\n?/, '').replace(/\n?```$/, '');
+      const summary = analysis.summary || '';
+      const signals = auth.heuristic_signals || [];
+
+      const isHuman = (auth.human_percent || 0) >= 50;
+      const verdict = isHuman
+        ? `<span class="verdict-badge verdict-human"><i class="fas fa-user"></i> Likely Human-Written (${auth.human_percent}%)</span>`
+        : `<span class="verdict-badge verdict-ai"><i class="fas fa-robot"></i> Likely AI-Generated (${auth.ai_percent}%)</span>`;
+
+      const bugsHtml = bugs.length === 0
+        ? `<p style="font-size:0.8rem;color:var(--text-3);text-align:center;padding:1rem">No bugs found 🎉</p>`
+        : bugs.map(b => `
+          <div class="bug-card fade-up delay-2">
+            <span class="bug-line">L${b.line || '?'}</span>
+            <div>
+              <span class="severity-badge ${sevClass(b.severity)}">${escHtml(b.severity || 'Unknown')}</span>
+              ${b.category ? `<span style="font-size:0.65rem;color:var(--text-3);margin-left:6px">${escHtml(b.category)}</span>` : ''}
+              <p class="bug-msg">${escHtml(b.message)}</p>
+            </div>
+          </div>`).join('');
+
+      const suggHtml = sugg.length === 0
+        ? `<p style="font-size:0.8rem;color:var(--text-3);text-align:center;padding:1rem">No suggestions</p>`
+        : sugg.map(s => `
+          <div class="suggestion-card fade-up delay-3">
+            <span class="suggestion-cat ${catClass(s.category)}">${escHtml(s.category || 'General')}</span>
+            <p class="suggestion-text">${escHtml(s.message)}</p>
+          </div>`).join('');
+
+      const signalHtml = signals.length > 0
+        ? `<div class="signals-list">${signals.map(s => `<span class="signal-pill">${escHtml(s)}</span>`).join('')}</div>`
+        : '';
+
+      document.getElementById('resultsBody').innerHTML = `
+        <!-- Summary -->
+        ${summary ? `<div class="fade-up delay-1">
+          <div class="section-label">Code Summary</div>
+          <div class="summary-card">${escHtml(summary)}</div>
+        </div>` : ''}
+
+        <!-- Authorship -->
+        <div class="fade-up delay-1">
+          <div class="section-label">Authorship Detection</div>
+          ${verdict}
+          <div class="authorship-card">
+            <div class="authorship-meters">
+              <div class="meter-row">
+                <div class="meter-label">
+                  <span style="color:var(--green)">Human Written</span>
+                  <span style="font-weight:700">${auth.human_percent || 0}%</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill fill-green" style="width:0%" data-target="${auth.human_percent || 0}%"></div>
+                </div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-label">
+                  <span style="color:var(--purple)">AI Generated</span>
+                  <span style="font-weight:700">${auth.ai_percent || 0}%</span>
+                </div>
+                <div class="meter-track">
+                  <div class="meter-fill fill-purple" style="width:0%" data-target="${auth.ai_percent || 0}%"></div>
+                </div>
+              </div>
+            </div>
+            ${auth.reasoning ? `<p class="reasoning-text">${escHtml(auth.reasoning)}</p>` : ''}
+            ${signalHtml}
+          </div>
+        </div>
+
+        <!-- Bugs -->
+        <div class="fade-up delay-2">
+          <div class="section-label">Bugs & Errors <span style="color:var(--red)">(${bugs.length})</span></div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">${bugsHtml}</div>
+        </div>
+
+        <!-- Suggestions -->
+        <div class="fade-up delay-3">
+          <div class="section-label">Improvement Suggestions</div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem">${suggHtml}</div>
+        </div>
+
+        <!-- Improved code -->
+        ${improved ? `
+        <div class="fade-up delay-4">
+          <div class="section-label">Refactored Code</div>
+          <div class="code-block-wrap">
+            <div class="code-block-header">
+              <span class="code-block-lang">${escHtml(language)}</span>
+              <button class="btn-copy" onclick="copyCode(this)"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+            <div class="code-block-body" id="improvedCodeBlock">${escHtml(improved)}</div>
+          </div>
+        </div>` : ''}
+      `;
+
+      // Animate bars
+      requestAnimationFrame(() => {
+        document.querySelectorAll('[data-target]').forEach(el => {
+          requestAnimationFrame(() => { el.style.width = el.dataset.target; });
+        });
+      });
+    }
+
+    function copyCode(btn) {
+      const code = document.getElementById('improvedCodeBlock').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+        setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy"></i> Copy'; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
